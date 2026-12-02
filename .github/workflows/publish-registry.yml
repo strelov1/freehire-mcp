@@ -1,0 +1,36 @@
+name: publish-registry
+
+# Publishes server.json to the official MCP registry. Run on a release, after the
+# matching npm version is out: the registry checks the npm package's mcpName.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check server.json matches package.json
+        run: |
+          pkg=$(jq -r .version package.json)
+          test "$(jq -r .version server.json)" = "$pkg"
+          test "$(jq -r '.packages[0].version' server.json)" = "$pkg"
+      - name: Install mcp-publisher v1.8.21
+        run: |
+          curl -fsSL -o mp.tgz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz
+          echo "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  mp.tgz" | sha256sum -c -
+          tar xzf mp.tgz mcp-publisher
+      - name: Publish
+        env:
+          # Hex ed25519 seed whose public key is in freehire.me's MCPv1 TXT record.
+          MCP_REGISTRY_KEY: ${{ secrets.MCP_REGISTRY_KEY }}
+        run: |
+          ./mcp-publisher login dns --domain freehire.me --private-key "$MCP_REGISTRY_KEY"
+          ./mcp-publisher publish
