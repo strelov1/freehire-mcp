@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "freehire",
   "version": "1.1.0",
-  "description": "Search 4.9M+ unique open jobs from 437 sources. Find your next role, compare salaries and track your job search with AI.",
+  "description": "Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.",
   "author": {
     "name": "ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA",
     "url": "https://freehire.me"
@@ -22,8 +22,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Freehire",
-        "shortDescription": "Search 4.9M+ jobs with AI",
-        "longDescription": "Find your next tech role across 4.9M+ unique open jobs from 437 sources, with a catalogue of 680K+ company profiles and coverage of 178 ATS platforms. Search by stack, location, seniority, work mode and salary, inspect employers and compare hiring demand. Explore real postings and follow links to the original employer listing. Start searching without a freehire account. Connect with OAuth to save your shortlist, track applications and manage alerts in the same board you use on freehire.me. Explicitly requested automatic applications require a supported employer form, your account permissions and review before submission. Includes a job-search skill. Catalogue figures verified on 5 November 2026; live figures are at freehire.me/open.",
+        "shortDescription": "Search 8.3M+ jobs with AI",
+        "longDescription": "Find your next tech role across 8.3M+ unique open jobs from 487 sources, with a catalogue of 1M+ company profiles and coverage of 184 ATS platforms. Search by stack, location, seniority, work mode and salary, inspect employers and compare hiring demand. Explore real postings and follow links to the original employer listing. Start searching without a freehire account. Connect with OAuth to save your shortlist, track applications and manage alerts in the same board you use on freehire.me. Explicitly requested automatic applications require a supported employer form, your account permissions and review before submission. Includes a job-search skill. Catalogue figures verified on 4 December 2026; live figures are at freehire.me/open.",
         "developerName": "ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA",
         "category": "Productivity",
         "capabilities": [],
