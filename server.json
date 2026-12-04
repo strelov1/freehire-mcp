@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "me.freehire/freehire",
   "title": "freehire",
-  "description": "Search 4.9M+ unique open jobs from 437 sources. Save jobs and track applications with AI.",
+  "description": "Search 8.3M+ unique open jobs from 487 sources. Save jobs and track applications with AI.",
   "version": "1.1.0",
   "websiteUrl": "https://freehire.me/mcp",
   "repository": {

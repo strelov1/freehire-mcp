@@ -1,0 +1,13 @@
+{
+  "source": "https://freehire.me/api/v1/stats/catalog",
+  "computed_at": "2026-12-04T17:05:59.647068102Z",
+  "exact": true,
+  "unique_open_jobs": 8350865,
+  "companies": 1041441,
+  "sources": 487,
+  "ats_platforms": 184,
+  "copy_rounding": {
+    "unique_open_jobs": "8.3M+",
+    "company_profiles": "1M+"
+  }
+}

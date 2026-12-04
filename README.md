@@ -2,11 +2,11 @@
 
 [![LightNow capabilities](https://lightnow.ai/badge/me.freehire/freehire)](https://lightnow.ai/servers/me.freehire/freehire)
 
-Search **4.9M+ unique open jobs from 437 sources** inside Claude, ChatGPT or your
+Search **8.3M+ unique open jobs from 487 sources** inside Claude, ChatGPT or your
 coding assistant. Find roles by stack, salary, seniority, work mode and location,
 inspect employers, and keep your shortlist and application progress in one place.
-The catalogue includes **680K+ company profiles and 178 ATS platforms**.
-Figures are from the exact catalogue snapshot on 5 November 2026
+The catalogue includes **1M+ company profiles and 184 ATS platforms**.
+Figures are from the exact catalogue snapshot on 4 December 2026
 ([live figures](https://freehire.me/open)).
 
 The hosted [MCP](https://modelcontextprotocol.io) connection offers search and personal

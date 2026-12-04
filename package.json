@@ -2,7 +2,7 @@
   "name": "freehire-mcp",
   "version": "1.1.0",
   "mcpName": "me.freehire/freehire",
-  "description": "Search 4.9M+ unique open jobs from 437 sources. Find your next role, compare salaries and track your job search with AI.",
+  "description": "Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.",
   "type": "module",
   "bin": {
     "freehire-mcp": "dist/index.js"
