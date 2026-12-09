@@ -31,4 +31,10 @@ describe("buildFacetParams", () => {
     expect(q.get("source")).toBe("greenhouse");
     expect(q.getAll("tag")).toEqual(["a", "b"]);
   });
+
+  it("sends the weekly-hours bounds, zero included", () => {
+    const q = buildFacetParams({ hours_per_week_min: 0, hours_per_week_max: 20 });
+    expect(q.get("hours_per_week_min")).toBe("0");
+    expect(q.get("hours_per_week_max")).toBe("20");
+  });
 });
