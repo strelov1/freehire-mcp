@@ -142,7 +142,7 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
         query: z
           .string()
           .describe(
-            "Free text over title, company, description and location. Empty string matches all. Operators: double quotes require every quoted word; -word excludes; uppercase OR between terms matches any alternative (at most 5), e.g. golang OR rust; title: at the start of an alternative matches the title only, e.g. title:\"product owner\" OR title:produktchef.",
+            "Free text over title, company, location and the OPENING of the description (about its first 1,000 characters; the rest is not searched). Empty string matches all. To find a tool or technology anywhere in a posting (Zapier, Make, n8n, Python), use `skills` instead. Operators: double quotes require every quoted word; -word excludes; uppercase OR between terms matches any alternative (at most 5), e.g. golang OR rust; title: at the start of an alternative matches the title only, e.g. title:\"product owner\" OR title:produktchef.",
           ),
         limit: z
           .number()
@@ -155,7 +155,9 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
         skills: z
           .array(z.string())
           .optional()
-          .describe("Filter to jobs listing these skills (canonical slugs from the `facets` tool)."),
+          .describe(
+            "Filter to jobs listing ANY of these skills (OR; canonical slugs from the `facets` tool). Skills are read from the whole description, so this finds a tool a posting names deep in its text, where `query` cannot reach.",
+          ),
         ...marketFacetShape,
       },
       annotations: { readOnlyHint: true },
