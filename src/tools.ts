@@ -142,7 +142,7 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
         query: z
           .string()
           .describe(
-            "Free text over title, company, location and the OPENING of the description (about its first 1,000 characters; the rest is not searched). Empty string matches all. To find a tool or technology anywhere in a posting (Zapier, Make, n8n, Python), use `skills` instead. Operators: double quotes require every quoted word; -word excludes; uppercase OR between terms matches any alternative (at most 5), e.g. golang OR rust; title: at the start of an alternative matches the title only, e.g. title:\"product owner\" OR title:produktchef.",
+            "Free text over title, company, location and the OPENING of the description (its first 2,000 characters of text; the rest is not searched). Empty string matches all. To find a tool or technology anywhere in a posting (Zapier, Make, n8n, Python), use `skills` instead. Operators: double quotes require every quoted word; -word excludes; uppercase OR between terms matches any alternative (at most 5), e.g. golang OR rust; title: at the start of an alternative matches the title only, e.g. title:\"product owner\" OR title:produktchef.",
           ),
         limit: z
           .number()
