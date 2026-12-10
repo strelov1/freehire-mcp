@@ -187,7 +187,7 @@ describe("registerTools", () => {
     writeFileSync(path, "old", { mode: 0o644 });
     const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path } });
     expect(res.isError).toBeFalsy();
-    expect(statSync(path).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(last.url).toBe("/api/v1/me/profile/export?sections=experience");
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual((apiBody as { data: unknown }).data);
     const text = (res.content as { type: string; text: string }[])[0].text;

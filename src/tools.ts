@@ -2,7 +2,7 @@
 // client method: it returns the raw API `data` as JSON text, and an API failure
 // becomes an isError result (so the agent sees the status, not a crash).
 
-import { open, readFile } from "node:fs/promises";
+import { constants, open, readFile } from "node:fs/promises";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -540,8 +540,8 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
         sections: sections.describe("Sections to export; leave out for all three."),
         path: z.string().optional().describe("Write the document to this file instead of returning it."),
       },
-      // Not read-only: with path it writes a file on this machine.
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      // Not read-only: with path it writes, or overwrites, a file on this machine.
+      annotations: { readOnlyHint: false, idempotentHint: true },
     },
     async ({ sections, path }) =>
       run(async () => {
@@ -914,9 +914,11 @@ function documentSummary(doc: unknown): { sections: string[]; employments: numbe
 /** writePrivate writes data to path readable by the owner only, also when the file already
  * exists with wider permissions: those are narrowed before anything is written. */
 async function writePrivate(path: string, data: string): Promise<void> {
-  const f = await open(path, "w", 0o600);
+  // Truncate only once the mode is narrowed, so a file we cannot chmod keeps its contents.
+  const f = await open(path, constants.O_WRONLY | constants.O_CREAT, 0o600);
   try {
     await f.chmod(0o600);
+    await f.truncate(0);
     await f.writeFile(data);
   } finally {
     await f.close();
