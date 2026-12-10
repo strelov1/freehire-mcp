@@ -184,7 +184,7 @@ describe("registerTools", () => {
   it("profile_export asks for the named sections and can write the document to a file", async () => {
     apiBody = { data: { format: "freehire.profile", version: 1, experience: { employments: [{ achievements: [{}, {}] }], unplaced: [{}] } } };
     const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
-    writeFileSync(path, "old", { mode: 0o644 });
+    writeFileSync(path, "x".repeat(10_000), { mode: 0o644 });
     const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path } });
     expect(res.isError).toBeFalsy();
     if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
