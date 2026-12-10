@@ -7,7 +7,20 @@ description: Search 8.3M+ unique open jobs from 487 sources, inspect employers, 
 
 Connect `https://freehire.me/api/v1/mcp` as a remote MCP connector. Every tool, including catalogue search, requires signing in through the host's OAuth flow; the server answers an unauthenticated request with a sign-in challenge. Use the tools and input schemas discovered from that connection. Rarely used tools are unlisted: `unsave_job`, `report_job`, `update_subscription`, `unsubscribe`, `auto_apply_retry`, `auto_apply_cancel`, `answer_bank_list`, `answer_bank_save`, `answer_bank_delete`, `screening_answers_set` and the interview-buddy tools. Get their schemas from `find_tools` and run them with `call_tool` (`{"name": "unsubscribe", "arguments": {...}}`). Uploading this skill alone does not connect an account. On an authentication error, ask the user to reconnect through the host's sign-in flow.
 
-freehire aggregates postings from company career boards and job sites. Preserve each result's source and original employer link.
+freehire aggregates postings from company career boards and job sites. Credit the source separately. Give the candidate the result's `apply_url` unchanged (use the freehire job page when it is absent). The redirect counts application clicks. Never request it with a browser, GET, or HEAD to check or expand it. Verify availability and hiring geography from the catalogue. If the listing is for another country, search freehire for the eligible variant.
+
+## Personalized job search
+
+Use this workflow for broad requests such as “find me a job”:
+
+1. Discover the connected MCP tools and their input schemas. If using an installed CLI instead, read `freehire --help` and the subcommand's `--help`. Use `profile`, `market-fit`, `search` and `job` for the CLI equivalents below.
+2. Read `get_profile` first. Use confirmed skills, preferred roles, seniority and hiring geography. Current requirements from the user take precedence over saved defaults.
+3. When skills are available, run `market_fit` for the candidate's main role categories under the same location and work-mode constraints as the search. Search those categories in parallel when possible. Report each measured sample and distinguish coverage (at least one skill) from per-vacancy fit. Continue searching if market-fit data is unavailable.
+4. Read full descriptions for promising vacancies, check they are open, and compare must-haves with concrete profile or CV evidence. Surface strong matches and material gaps. When no count is requested, aim for about ten distinct credible matches across the relevant categories if available. Page as needed rather than stopping after the first few hits.
+
+### Fit for a specific vacancy
+
+Read the complete posting with `get_job` or `freehire --json job <slug>`. On hosted MCP, discover `fit_analysis_get` with `find_tools` and use `call_tool` to read any existing analysis. On CLI, if `freehire cv list` shows an existing copy for that vacancy, read `freehire cv context <cv-id>`. If no analysis exists, compare the requirements with the user's evidence and flag anything unverified. Run a new paid analysis or create a tailored CV only when the user asks for that action.
 
 ## Search and market research
 
@@ -62,4 +75,4 @@ The account must also enable “Let connected agents apply for me” under Accou
 
 Use `screening_answers_get` and `answer_bank_list` to inspect existing answers. `screening_answers_set`, `answer_bank_save` and `answer_bank_delete` require confirmation of the exact answer or deletion. Record candidate facts only from the user's statements or saved evidence; ask about unknown answers instead of inventing qualifications or consent.
 
-CV tailoring and experience-bank editing tools belong to the separate local server, not this hosted account connection. Use only the tools advertised by the active connection.
+Discover hosted CV and experience-bank tools through `find_tools` and `call_tool`. Use only the capabilities advertised by the active connection.

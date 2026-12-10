@@ -82,7 +82,7 @@ class PluginArchivesTest(unittest.TestCase):
                 interface = manifest["extensions"]["com.openai"]["interface"]
                 self.assertLessEqual(len(interface["shortDescription"]), 30)
                 cases = manifest["extensions"]["com.openai"]["review"]["test_cases"]
-                self.assertEqual(len(cases["positive"]), 5)
+                self.assertEqual(len(cases["positive"]), 6)
                 self.assertEqual(len(cases["negative"]), 3)
                 for case in cases["positive"]:
                     for field in ("description", "prompt", "tools_triggered", "expected_behavior"):
