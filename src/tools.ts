@@ -2,11 +2,14 @@
 // client method: it returns the raw API `data` as JSON text, and an API failure
 // becomes an isError result (so the agent sees the status, not a crash).
 
+import { readFile, writeFile } from "node:fs/promises";
+
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import { ApiError, type Client, type HostedResult } from "./client.js";
 import { buildFacetParams, marketFacetShape, type FacetInput } from "./facets.js";
+import { PROFILE_SECTIONS } from "./profileTransfer.js";
 
 /** GetClient lazily resolves the API client, throwing when unauthenticated so the
  * error surfaces as a tool result rather than a failed server launch. */
@@ -524,6 +527,50 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
     async ({ id }) => run(() => getClient().removeEmployment(id)),
   );
 
+  // The whole profile as one JSON document and back. This server runs on the candidate's
+  // machine, so both tools can also work through a file: a big bank is far more than an
+  // agent wants to carry in a tool result or argument.
+  const sections = z.array(z.enum(PROFILE_SECTIONS)).optional();
+  server.registerTool(
+    "profile_export",
+    {
+      description:
+        "The candidate's whole profile as one JSON document (format freehire.profile, version 1): `profile` (job-search preferences), `about` (headline, summary, years, languages, certifications, education) and `experience` (every place with its achievements, each with its provenance). No contacts. With `path` the document is written to that file on this machine and only a summary comes back.",
+      inputSchema: {
+        sections: sections.describe("Sections to export; leave out for all three."),
+        path: z.string().optional().describe("Write the document to this file instead of returning it."),
+      },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async ({ sections, path }) =>
+      run(async () => {
+        const doc = await getClient().exportProfile(sections);
+        if (!path) return doc;
+        await writeFile(path, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
+        return { written: path, ...documentSummary(doc) };
+      }),
+  );
+
+  server.registerTool(
+    "profile_import",
+    {
+      description:
+        "Load a freehire.profile document, whole or in parts, from `document` or from a file at `path`. This changes the candidate's account, so say what you are about to load and get their agreement first. `sections` keeps only the named sections. In `profile` and `about` a field sent REPLACES the stored one and a field left out stays. `experience` only adds: places match existing ones on company and role, achievements already in the bank are skipped, nothing is deleted, so repeating an import is harmless; a bank bigger than one call allows (300 places, 3000 achievements) is sent in several. Achievements imported with an API key land agent_inferred, whatever the file says: they cannot be cited on a CV until the candidate confirms each one. The result lists the sections imported, any that failed and why, skills not in the dictionary, and how many places and achievements were created or skipped.",
+      inputSchema: {
+        document: z.record(z.string(), z.unknown()).optional().describe("The document, as profile_export returns it. Give this or path."),
+        path: z.string().optional().describe("A file holding the document. Give this or document."),
+        sections: sections.describe("Import only these sections; leave out for every section the document has."),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    async ({ document, path, sections }) =>
+      run(async () => {
+        if ((document === undefined) === (path === undefined)) throw new Error("give exactly one of document or path");
+        const doc = document ?? JSON.parse(await readFile(path as string, "utf8"));
+        return getClient().importProfile(doc, sections);
+      }),
+  );
+
   server.registerTool(
     "submit",
     {
@@ -851,4 +898,14 @@ function createJobShape() {
     description: z.string().optional().describe("Stored and rendered as HTML."),
     posted_at: z.string().optional().describe("RFC3339 timestamp."),
   };
+}
+
+/** documentSummary counts what an exported document holds, for the reply when the document
+ * itself went to a file. */
+function documentSummary(doc: unknown): { sections: string[]; employments: number; achievements: number } {
+  const d = (doc ?? {}) as Record<string, unknown>;
+  const exp = (d.experience ?? {}) as { employments?: { achievements?: unknown[] }[]; unplaced?: unknown[] };
+  const employments = exp.employments ?? [];
+  const achievements = employments.reduce((n, e) => n + (e.achievements?.length ?? 0), 0) + (exp.unplaced?.length ?? 0);
+  return { sections: PROFILE_SECTIONS.filter((s) => d[s] != null), employments: employments.length, achievements };
 }

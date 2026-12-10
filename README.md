@@ -178,6 +178,8 @@ rather than the server failing to start.
 | `experience_add_employment` / `experience_add_achievement` | Record a place, or one piece of evidence. |
 | `experience_update_employment` / `experience_update_achievement` | Correct one. Field-level: what you do not name is kept. |
 | `experience_remove_employment` / `experience_remove_achievement` | Delete one. No undo; a place must be empty first. |
+| `profile_export` | The whole profile and experience bank as one JSON document, or written to a local file with `path`. |
+| `profile_import` | Load such a document, whole or some `sections`, from `document` or a file. The bank is only added to; a big one goes in several calls. Imported achievements land `agent_inferred`. |
 | `submit` | Submit a vacancy for moderation. |
 | `my_submissions` | The caller's submissions with status. |
 | `contribute` | Hand over a vacancy or company career board link to the catalogue intake. |
