@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -86,6 +89,8 @@ describe("registerTools", () => {
         "my_submissions",
         "note",
         "profile",
+        "profile_export",
+        "profile_import",
         "salary_stats",
         "save",
         "search",
@@ -174,6 +179,39 @@ describe("registerTools", () => {
     expect(last.url).toBe("/api/v1/me/profile");
     const text = (res.content as { type: string; text: string }[])[0].text;
     expect(JSON.parse(text)).toEqual({ skills: ["typescript", "go"] });
+  });
+
+  it("profile_export asks for the named sections and can write the document to a file", async () => {
+    apiBody = { data: { format: "freehire.profile", version: 1, experience: { employments: [{ achievements: [{}, {}] }], unplaced: [{}] } } };
+    const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
+    writeFileSync(path, "x".repeat(10_000), { mode: 0o644 });
+    const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path } });
+    expect(res.isError).toBeFalsy();
+    if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(last.url).toBe("/api/v1/me/profile/export?sections=experience");
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual((apiBody as { data: unknown }).data);
+    const text = (res.content as { type: string; text: string }[])[0].text;
+    expect(JSON.parse(text)).toEqual({ written: path, sections: ["experience"], employments: 1, achievements: 3 });
+  });
+
+  it("profile_import reads a file, keeps only the named sections and returns the report", async () => {
+    apiBody = { data: { imported: ["experience"], experience: { employments_created: 1, employments_matched: 0, achievements_created: 1, achievements_skipped: 0 } } };
+    const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
+    writeFileSync(path, JSON.stringify({ format: "freehire.profile", version: 1, profile: { skills: ["go"] }, experience: { employments: [{ company: "Acme", achievements: [{ claim: "a" }] }] } }));
+    const res = await mcp.callTool({ name: "profile_import", arguments: { path, sections: ["experience"] } });
+    expect(res.isError).toBeFalsy();
+    expect(last.method).toBe("POST");
+    expect(last.url).toBe("/api/v1/me/profile/import");
+    const sent = JSON.parse(last.body);
+    expect(sent.profile).toBeUndefined();
+    expect(sent.experience.employments[0].company).toBe("Acme");
+    const report = JSON.parse((res.content as { type: string; text: string }[])[0].text);
+    expect(report).toMatchObject({ imported: ["experience"], calls: 1, experience: { achievements_created: 1 } });
+  });
+
+  it("profile_import wants exactly one of document or path", async () => {
+    const res = await mcp.callTool({ name: "profile_import", arguments: {} });
+    expect(res.isError).toBe(true);
   });
 
   it("contribute posts url and surface to /jobs/resolve", async () => {
