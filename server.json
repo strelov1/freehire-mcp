@@ -3,7 +3,7 @@
   "name": "me.freehire/freehire",
   "title": "freehire",
   "description": "Search 8.3M+ unique open jobs from 487 sources. Save jobs and track applications with AI.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "websiteUrl": "https://freehire.me/mcp",
   "repository": {
     "url": "https://github.com/strelov1/freehire-mcp",
@@ -29,7 +29,7 @@
     {
       "registryType": "npm",
       "identifier": "freehire-mcp",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },
