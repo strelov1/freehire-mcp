@@ -63,7 +63,7 @@ function splitExperience(exp: unknown): unknown[] {
     cur = { employments: [], unplaced: [], achievements: 0 };
     pieces.push(cur);
   };
-  for (const p of places) {
+  for (const p of places.flatMap(splitBigPlace)) {
     const n = achievementsOf(p);
     if (cur.employments.length === IMPORT_MAX_PLACES || (cur.achievements > 0 && cur.achievements + n > IMPORT_MAX_ACHIEVEMENTS)) open();
     cur.employments.push(p);
@@ -76,6 +76,20 @@ function splitExperience(exp: unknown): unknown[] {
   }
   const { employments: _e, unplaced: _u, ...rest } = exp;
   return pieces.map((p, i) => ({ ...(i === 0 ? rest : {}), employments: p.employments, unplaced: p.unplaced }));
+}
+
+/** splitBigPlace turns a place with more achievements than one call takes into copies of it,
+ * each with a share; the server matches the copies to one place on company and role. */
+function splitBigPlace(place: unknown): unknown[] {
+  if (!isObject(place) || !Array.isArray(place.achievements) || place.achievements.length <= IMPORT_MAX_ACHIEVEMENTS) {
+    return [place];
+  }
+  const all = place.achievements;
+  const copies: unknown[] = [];
+  for (let start = 0; start < all.length; start += IMPORT_MAX_ACHIEVEMENTS) {
+    copies.push({ ...place, achievements: all.slice(start, start + IMPORT_MAX_ACHIEVEMENTS) });
+  }
+  return copies;
 }
 
 export type ImportReport = {

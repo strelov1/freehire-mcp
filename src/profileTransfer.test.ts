@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IMPORT_MAX_PLACES, importBatches, mergeReport, type ImportReport } from "./profileTransfer.js";
+import { IMPORT_MAX_ACHIEVEMENTS, IMPORT_MAX_PLACES, importBatches, mergeReport, type ImportReport } from "./profileTransfer.js";
 
 describe("importBatches", () => {
   it("sends a small document as it is, unwrapping an API envelope", () => {
@@ -24,6 +24,17 @@ describe("importBatches", () => {
     const sent = batches.flatMap((b) => (b.experience as { employments: unknown[] }).employments);
     expect(sent).toEqual(employments);
     expect((batches[1].experience as { unplaced: unknown[] }).unplaced).toEqual([{ claim: "loose" }]);
+  });
+
+  it("sends a place with more achievements than one call takes as copies of it, each with a share", () => {
+    const achievements = Array.from({ length: IMPORT_MAX_ACHIEVEMENTS + 1 }, (_, i) => ({ claim: `a${i}` }));
+    const batches = importBatches({ version: 1, experience: { employments: [{ company: "Acme", role: "Dev", achievements }] } });
+    expect(batches).toHaveLength(2);
+    const places = batches.map((b) => (b.experience as { employments: { company: string; achievements: unknown[] }[] }).employments);
+    expect(places.map((p) => [p.length, p[0].company, p[0].achievements.length])).toEqual([
+      [1, "Acme", IMPORT_MAX_ACHIEVEMENTS],
+      [1, "Acme", 1],
+    ]);
   });
 });
 

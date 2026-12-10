@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -184,8 +184,10 @@ describe("registerTools", () => {
   it("profile_export asks for the named sections and can write the document to a file", async () => {
     apiBody = { data: { format: "freehire.profile", version: 1, experience: { employments: [{ achievements: [{}, {}] }], unplaced: [{}] } } };
     const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
+    writeFileSync(path, "old", { mode: 0o644 });
     const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path } });
     expect(res.isError).toBeFalsy();
+    expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(last.url).toBe("/api/v1/me/profile/export?sections=experience");
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual((apiBody as { data: unknown }).data);
     const text = (res.content as { type: string; text: string }[])[0].text;

@@ -2,7 +2,7 @@
 // client method: it returns the raw API `data` as JSON text, and an API failure
 // becomes an isError result (so the agent sees the status, not a crash).
 
-import { readFile, writeFile } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -540,13 +540,14 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
         sections: sections.describe("Sections to export; leave out for all three."),
         path: z.string().optional().describe("Write the document to this file instead of returning it."),
       },
-      annotations: { readOnlyHint: true, idempotentHint: true },
+      // Not read-only: with path it writes a file on this machine.
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async ({ sections, path }) =>
       run(async () => {
         const doc = await getClient().exportProfile(sections);
         if (!path) return doc;
-        await writeFile(path, JSON.stringify(doc, null, 2) + "\n", { mode: 0o600 });
+        await writePrivate(path, JSON.stringify(doc, null, 2) + "\n");
         return { written: path, ...documentSummary(doc) };
       }),
   );
@@ -908,4 +909,16 @@ function documentSummary(doc: unknown): { sections: string[]; employments: numbe
   const employments = exp.employments ?? [];
   const achievements = employments.reduce((n, e) => n + (e.achievements?.length ?? 0), 0) + (exp.unplaced?.length ?? 0);
   return { sections: PROFILE_SECTIONS.filter((s) => d[s] != null), employments: employments.length, achievements };
+}
+
+/** writePrivate writes data to path readable by the owner only, also when the file already
+ * exists with wider permissions: those are narrowed before anything is written. */
+async function writePrivate(path: string, data: string): Promise<void> {
+  const f = await open(path, "w", 0o600);
+  try {
+    await f.chmod(0o600);
+    await f.writeFile(data);
+  } finally {
+    await f.close();
+  }
 }
