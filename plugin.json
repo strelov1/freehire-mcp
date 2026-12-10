@@ -44,9 +44,15 @@
           "positive": [
             {
               "description": "Discover open roles and inspect employers using live catalogue data.",
-              "prompt": "Find up to three remote Go backend jobs in Germany. Show the company, original application link and whether each posting is still open. Inspect the first employer and show a similar role if available.",
+              "prompt": "Find up to three remote Go backend jobs in Germany. Show the company, freehire application link and whether each posting is still open. Inspect the first employer and show a similar role if available.",
               "tools_triggered": "list_filter_values, search_jobs, check_jobs_open, get_job, get_company, similar_jobs",
-              "expected_behavior": "Use supported filter values and live postings, preserve employer/source links, omit closed jobs, and state when no matches or similar roles are available. Do not change account data."
+              "expected_behavior": "Use supported filter values and live postings, keep the source and pass through apply_url without visiting it, omit closed jobs, and state when no matches or similar roles are available. Do not change account data."
+            },
+            {
+              "description": "Find jobs from the saved profile without opening application redirects.",
+              "prompt": "Find me a job. Use my saved profile and show me how my skills fit the roles you find.",
+              "tools_triggered": "get_profile, market_fit, search_jobs, get_job, check_jobs_open",
+              "expected_behavior": "Read the profile first, measure market fit for relevant role categories when skills are available, and compare full posting requirements with profile evidence. Return a varied shortlist of open jobs with unchanged freehire apply_url values. Do not follow redirects, create CV copies, or start paid analysis."
             },
             {
               "description": "Research pay and hiring demand with a supplied skill set.",
