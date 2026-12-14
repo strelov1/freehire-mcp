@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ class PluginArchivesTest(unittest.TestCase):
     def test_release_metadata_and_claude_connection_match(self):
         """Keep release metadata aligned with the unified connection."""
         package = json.loads((ROOT / "package.json").read_text())
-        self.assertEqual(package["version"], "1.2.0")
+        self.assertEqual(package["version"], "1.2.1")
         for filename in ("plugin.json", ".claude-plugin/plugin.json", "server.json"):
             manifest = json.loads((ROOT / filename).read_text())
             self.assertEqual(manifest["version"], package["version"], filename)
@@ -53,13 +54,14 @@ class PluginArchivesTest(unittest.TestCase):
             bundle = root / "plugins/claude"
             self.assertEqual(sorted(path.relative_to(bundle).as_posix()
                                     for path in bundle.rglob("*") if path.is_file()), [
-                ".claude-plugin/plugin.json", "LICENSE", "README.md", "assets/icon.png",
+                ".claude-plugin/icon.png", ".claude-plugin/plugin.json", "LICENSE", "README.md",
                 "skills/find-tech-jobs/SKILL.md", "skills/find-tech-jobs/references/current.md",
             ])
             bundle_manifest = json.loads((bundle / ".claude-plugin/plugin.json").read_text())
             self.assertEqual(bundle_manifest["version"], "9.8.7")
             self.assertEqual(bundle_manifest["mcpServers"]["freehire"]["url"], "https://freehire.me/api/v1/mcp")
             self.assertEqual(bundle_manifest["privacyPolicyUrl"], "https://freehire.me/privacy")
+            self.assertEqual(bundle_manifest["icon"], "./.claude-plugin/icon.png")
             self.assertEqual((bundle / bundle_manifest["icon"]).read_bytes(),
                              (root / "assets/icon.png").read_bytes())
             self.assertEqual((bundle / "skills/find-tech-jobs/references/current.md").read_bytes(),
@@ -133,6 +135,17 @@ class PluginArchivesTest(unittest.TestCase):
             )
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn("shortDescription", rejected.stderr)
+
+    def test_claude_bundle_text_passes_the_directory_word_check(self):
+        """The plugin directory refuses commands, variables and character codes in plugin text."""
+        flagged = re.compile(r"\\|\$|\{|--|&#|\bnpm\b|\bnode\b|credential|token|\.json\b|CLAUDE\.md|curl")
+        bundle = ROOT / "plugins/claude"
+        for path in bundle.rglob("*.md"):
+            text = path.read_text()
+            # Skip skill frontmatter: its --- fences are not plugin text.
+            body = text.split("---", 2)[2] if text.startswith("---") else text
+            for line in body.splitlines():
+                self.assertIsNone(flagged.search(line), f"{path.relative_to(ROOT)}: {line}")
 
 
 if __name__ == "__main__":
