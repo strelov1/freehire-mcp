@@ -141,7 +141,7 @@ class PluginArchivesTest(unittest.TestCase):
         flagged = re.compile(r"\\|\$|\{|--|&#|\bnpm\b|\bnode\b|credential|token|\.json\b|CLAUDE\.md|curl")
         bundle = ROOT / "plugins/claude"
         for path in bundle.rglob("*.md"):
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             # Skip skill frontmatter: its --- fences are not plugin text.
             body = text.split("---", 2)[2] if text.startswith("---") else text
             for line in body.splitlines():
