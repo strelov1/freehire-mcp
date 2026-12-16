@@ -69,7 +69,7 @@ Follow the live schema for alert search arguments. Inspect existing settings bef
 
 ## Automatic applications and screening answers
 
-OAuth sign-in grants access to tools; it is not permission to apply. Begin an automatic application only after an explicit request for the specific job. `auto_apply_start`, `auto_apply_retry`, `auto_apply_review` and `auto_apply_cancel` can act on attempts; inspect `auto_apply_get` or `auto_apply_list` for their current state first. Before an approval or retry that can send, show the employer, role and application contents for confirmation. A general request to find or save jobs does not authorize sending.
+OAuth sign-in grants access to tools; it is not permission to apply. Begin an automatic application only after an explicit request for the specific job. `auto_apply_start`, `auto_apply_retry` and `auto_apply_cancel` can act on attempts; inspect `auto_apply_get` or `auto_apply_list` for their current state first. These tools prepare an application and never send it. Only the person sends it: give them the `review_url` from `auto_apply_get`, where freehire shows the tailored CV, the answers and the employer, and they approve or decline it there. Never approve one for them. A general request to find or save jobs does not authorize starting one.
 
 The account must also enable “Let connected agents apply for me” under Account → Integrations → API keys. If a tool reports that setting is off, relay its instructions and wait for the user to enable it; the agent cannot turn it on. Respect every additional server gate and review state.
 
