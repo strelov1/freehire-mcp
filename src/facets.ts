@@ -52,6 +52,25 @@ export const marketFacetShape = {
         '`facets`, e.g. {"company_type_exclude": "outstaff"}.',
     ),
   salary_min: z.number().int().min(0).optional().describe("Minimum salary (enrichment.salary_min)."),
+  hours_per_week_min: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Weekly hours, lower end, e.g. 10. Matches only postings that STATE weekly hours, when their " +
+        "stated range reaches this figure; a posting that states only a floor (\"20+ hours\") always does. " +
+        "Pair with employment_type part_time or contract for part-time work.",
+    ),
+  hours_per_week_max: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Weekly hours, upper end, e.g. 20. Matches postings whose stated hours start at or below it; " +
+        "a posting that states only a ceiling (\"up to 30 hours\") always does. Postings that state no hours are left out.",
+    ),
   visa: z.boolean().optional().describe("Only jobs offering visa sponsorship."),
   facets: z
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
@@ -76,6 +95,8 @@ export type FacetInput = {
   english_level?: string[];
   exclude_skill?: string[];
   salary_min?: number;
+  hours_per_week_min?: number;
+  hours_per_week_max?: number;
   visa?: boolean;
   facets?: Record<string, string | string[]>;
 };
@@ -103,6 +124,8 @@ export function buildFacetParams(f: FacetInput): URLSearchParams {
   }
   if (f.remote) q.set("work_mode", "remote");
   if (f.salary_min && f.salary_min > 0) q.set("salary_min", String(f.salary_min));
+  if (f.hours_per_week_min !== undefined) q.set("hours_per_week_min", String(f.hours_per_week_min));
+  if (f.hours_per_week_max !== undefined) q.set("hours_per_week_max", String(f.hours_per_week_max));
   if (f.visa) q.set("visa_sponsorship", "true");
   if (f.facets) {
     for (const [k, v] of Object.entries(f.facets)) {
