@@ -2,11 +2,10 @@
 
 [![LightNow capabilities](https://lightnow.ai/badge/me.freehire/freehire)](https://lightnow.ai/servers/me.freehire/freehire)
 
-Search **8.3M+ unique open jobs from 487 sources** inside Claude, ChatGPT or your
+Search **millions of unique open jobs** inside Claude, ChatGPT or your
 coding assistant. Find roles by stack, salary, seniority, work mode and location,
 inspect employers, and keep your shortlist and application progress in one place.
-The catalogue includes **1M+ company profiles and 184 ATS platforms**.
-Figures are from the exact catalogue snapshot on 4 December 2026
+The catalogue also holds **over a million company profiles**
 ([live figures](https://freehire.me/open)).
 
 The hosted [MCP](https://modelcontextprotocol.io) connection offers search and personal
@@ -17,6 +16,34 @@ OAuth workflow that requires explicit permission and review.
 
 The local server mirrors the [freehire CLI](https://github.com/strelov1/freehire-cli):
 same API, same credentials, exposed as MCP tools instead of shell commands.
+
+## Quick start
+
+Nothing to install: add the hosted server to your AI client and sign in with a free
+freehire account. Sign-in is OAuth in your browser; no API key is needed.
+
+```
+https://freehire.me/api/v1/mcp
+```
+
+- **Claude and Claude Desktop:** Settings → Connectors → Add custom connector, paste the
+  URL and sign in. Then turn the freehire connector on in a new chat.
+- **Claude Code:** `claude mcp add --transport http freehire https://freehire.me/api/v1/mcp`,
+  then run `/mcp` and choose Authenticate.
+- **ChatGPT:** add the [Freehire app](https://chatgpt.com/plugins/plugin_asdk_app_6ad004e028cc8191a9a7e9b32ccbdf93),
+  or add a custom MCP server with this URL and OAuth.
+- **Codex:** `codex mcp add freehire --url https://freehire.me/api/v1/mcp`, then
+  `codex mcp login freehire`.
+- **Grok Build (formerly Cursor) and other clients that read `mcp.json`:**
+  `{"mcpServers": {"freehire": {"url": "https://freehire.me/api/v1/mcp"}}}`
+
+Step-by-step setup for each client is at [freehire.me/mcp](https://freehire.me/mcp).
+To run the server on your own machine with an API key instead, see
+[Local server (npm)](#local-server-npm).
+
+Browse the tools and the server's quality score on Glama before you connect:
+
+[![strelov1/freehire-mcp MCP server](https://glama.ai/mcp/servers/strelov1/freehire-mcp/badges/score.svg)](https://glama.ai/mcp/servers/strelov1/freehire-mcp)
 
 ## Install
 
