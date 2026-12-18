@@ -1,6 +1,7 @@
 # freehire MCP server
 
 [![LightNow capabilities](https://lightnow.ai/badge/me.freehire/freehire)](https://lightnow.ai/servers/me.freehire/freehire)
+[![freehire-mcp MCP server](https://glama.ai/mcp/servers/strelov1/freehire-mcp/badges/score.svg)](https://glama.ai/mcp/servers/strelov1/freehire-mcp)
 
 Search **millions of unique open jobs** inside Claude, ChatGPT or your
 coding assistant. Find roles by stack, salary, seniority, work mode and location,
