@@ -49,6 +49,13 @@
           "isSecret": false,
           "format": "string",
           "default": "https://freehire.me"
+        },
+        {
+          "name": "FREEHIRE_PROFILE_DIR",
+          "description": "The only folder profile_export writes to and profile_import reads from. Defaults to ~/.freehire/profiles.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
         }
       ]
     }

@@ -2,13 +2,12 @@
 // client method: it returns the raw API `data` as JSON text, and an API failure
 // becomes an isError result (so the agent sees the status, not a crash).
 
-import { constants, open, readFile } from "node:fs/promises";
-
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import { ApiError, type Client, type HostedResult } from "./client.js";
 import { buildFacetParams, marketFacetShape, type FacetInput } from "./facets.js";
+import { readProfileFile, resolveProfilePath, writeProfileFile } from "./profileFiles.js";
 import { PROFILE_SECTIONS } from "./profileTransfer.js";
 
 /** GetClient lazily resolves the API client, throwing when unauthenticated so the
@@ -529,26 +528,32 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
 
   // The whole profile as one JSON document and back. This server runs on the candidate's
   // machine, so both tools can also work through a file: a big bank is far more than an
-  // agent wants to carry in a tool result or argument.
+  // agent wants to carry in a tool result or argument. The file lives in the profile
+  // folder (profileFiles.ts), never anywhere else on the machine.
   const sections = z.array(z.enum(PROFILE_SECTIONS)).optional();
   server.registerTool(
     "profile_export",
     {
       description:
-        "The candidate's whole profile as one JSON document (format freehire.profile, version 1): `profile` (job-search preferences), `about` (headline, summary, years, languages, certifications, education) and `experience` (every place with its achievements, each with its provenance). No contacts. With `path` the document is written to that file on this machine and only a summary comes back.",
+        "The candidate's whole profile as one JSON document (format freehire.profile, version 1): `profile` (job-search preferences), `about` (headline, summary, years, languages, certifications, education) and `experience` (every place with its achievements, each with its provenance). No contacts. With `path`, a file name such as profile.json, the document is written to the freehire profile folder on this machine (~/.freehire/profiles unless FREEHIRE_PROFILE_DIR is set) and only a summary comes back. An existing file is replaced only with overwrite.",
       inputSchema: {
         sections: sections.describe("Sections to export; leave out for all three."),
-        path: z.string().optional().describe("Write the document to this file instead of returning it."),
+        path: z
+          .string()
+          .optional()
+          .describe("A .json file name in the profile folder, e.g. profile.json. The document goes there instead of into the result."),
+        overwrite: z.boolean().optional().describe("Replace the file if it already exists. Without it an existing file is left untouched and the call fails."),
       },
-      // Not read-only: with path it writes, or overwrites, a file on this machine.
+      // Not read-only: with path it writes a file in the profile folder.
       annotations: { readOnlyHint: false, idempotentHint: true },
     },
-    async ({ sections, path }) =>
+    async ({ sections, path, overwrite }) =>
       run(async () => {
+        const target = path === undefined ? undefined : resolveProfilePath(path);
         const doc = await getClient().exportProfile(sections);
-        if (!path) return doc;
-        await writePrivate(path, JSON.stringify(doc, null, 2) + "\n");
-        return { written: path, ...documentSummary(doc) };
+        if (!target) return doc;
+        await writeProfileFile(target, JSON.stringify(doc, null, 2) + "\n", overwrite === true);
+        return { written: target, ...documentSummary(doc) };
       }),
   );
 
@@ -556,10 +561,13 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
     "profile_import",
     {
       description:
-        "Load a freehire.profile document, whole or in parts, from `document` or from a file at `path`. This changes the candidate's account, so say what you are about to load and get their agreement first. `sections` keeps only the named sections. In `profile` and `about` a field sent REPLACES the stored one and a field left out stays. `experience` only adds: places match existing ones on company and role, achievements already in the bank are skipped, nothing is deleted, so repeating an import is harmless; a bank bigger than one call allows (300 places, 3000 achievements) is sent in several. Achievements imported with an API key land agent_inferred, whatever the file says: they cannot be cited on a CV until the candidate confirms each one. The result lists the sections imported, any that failed and why, skills not in the dictionary, and how many places and achievements were created or skipped.",
+        "Load a freehire.profile document, whole or in parts, from `document` or from a .json file in the freehire profile folder named by `path` (~/.freehire/profiles unless FREEHIRE_PROFILE_DIR is set). This changes the candidate's account, so say what you are about to load and get their agreement first. `sections` keeps only the named sections. In `profile` and `about` a field sent REPLACES the stored one and a field left out stays. `experience` only adds: places match existing ones on company and role, achievements already in the bank are skipped, nothing is deleted, so repeating an import is harmless; a bank bigger than one call allows (300 places, 3000 achievements) is sent in several. Achievements imported with an API key land agent_inferred, whatever the file says: they cannot be cited on a CV until the candidate confirms each one. The result lists the sections imported, any that failed and why, skills not in the dictionary, and how many places and achievements were created or skipped.",
       inputSchema: {
         document: z.record(z.string(), z.unknown()).optional().describe("The document, as profile_export returns it. Give this or path."),
-        path: z.string().optional().describe("A file holding the document. Give this or document."),
+        path: z
+          .string()
+          .optional()
+          .describe("A .json file name in the profile folder, e.g. profile.json, holding the document. Give this or document."),
         sections: sections.describe("Import only these sections; leave out for every section the document has."),
       },
       annotations: { readOnlyHint: false, idempotentHint: true },
@@ -567,7 +575,7 @@ export function registerTools(server: McpServer, getClient: GetClient): void {
     async ({ document, path, sections }) =>
       run(async () => {
         if ((document === undefined) === (path === undefined)) throw new Error("give exactly one of document or path");
-        const doc = document ?? JSON.parse(await readFile(path as string, "utf8"));
+        const doc = document ?? (await readProfileFile(resolveProfilePath(path as string)));
         return getClient().importProfile(doc, sections);
       }),
   );
@@ -909,18 +917,4 @@ function documentSummary(doc: unknown): { sections: string[]; employments: numbe
   const employments = exp.employments ?? [];
   const achievements = employments.reduce((n, e) => n + (e.achievements?.length ?? 0), 0) + (exp.unplaced?.length ?? 0);
   return { sections: PROFILE_SECTIONS.filter((s) => d[s] != null), employments: employments.length, achievements };
-}
-
-/** writePrivate writes data to path readable by the owner only, also when the file already
- * exists with wider permissions: those are narrowed before anything is written. */
-async function writePrivate(path: string, data: string): Promise<void> {
-  // Truncate only once the mode is narrowed, so a file we cannot chmod keeps its contents.
-  const f = await open(path, constants.O_WRONLY | constants.O_CREAT, 0o600);
-  try {
-    await f.chmod(0o600);
-    await f.truncate(0);
-    await f.writeFile(data);
-  } finally {
-    await f.close();
-  }
 }

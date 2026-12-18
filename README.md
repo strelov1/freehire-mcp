@@ -141,6 +141,10 @@ The server only reads the credentials file (it never writes it — logging in st
 CLI's job). If no token is configured, tools return a clear "not authenticated" error
 rather than the server failing to start.
 
+The API base URL must use https; plain http is accepted only for localhost, so the key
+never travels unencrypted to another machine. When the URL points anywhere but
+freehire.me, the server says so on stderr, which hosts show in their MCP logs.
+
 ## Local server tools
 
 | Tool | Purpose |
@@ -178,8 +182,8 @@ rather than the server failing to start.
 | `experience_add_employment` / `experience_add_achievement` | Record a place, or one piece of evidence. |
 | `experience_update_employment` / `experience_update_achievement` | Correct one. Field-level: what you do not name is kept. |
 | `experience_remove_employment` / `experience_remove_achievement` | Delete one. No undo; a place must be empty first. |
-| `profile_export` | The whole profile and experience bank as one JSON document, or written to a local file with `path`. |
-| `profile_import` | Load such a document, whole or some `sections`, from `document` or a file. The bank is only added to; a big one goes in several calls. Imported achievements land `agent_inferred`. |
+| `profile_export` | The whole profile and experience bank as one JSON document, or written with `path` to a `.json` file in the profile folder (`~/.freehire/profiles`, or `FREEHIRE_PROFILE_DIR`). An existing file is replaced only with `overwrite`. |
+| `profile_import` | Load such a document, whole or some `sections`, from `document` or a `.json` file in the profile folder (up to 16 MB). The bank is only added to; a big one goes in several calls. Imported achievements land `agent_inferred`. |
 | `submit` | Submit a vacancy for moderation. |
 | `my_submissions` | The caller's submissions with status. |
 | `contribute` | Hand over a vacancy or company career board link to the catalogue intake. |
@@ -250,6 +254,19 @@ one, keeping the numbers from both, is on the site.
 
 Each tool returns the raw API `data` as JSON text; an API error becomes an `isError`
 result carrying the HTTP status (a 401 adds an auth hint).
+
+## What the local server can reach
+
+- **Network:** only the API base URL, `https://freehire.me` unless you set another.
+  It sends the key over https only (plain http just to localhost).
+- **Files:** it reads `~/.freehire/creds.json` and never writes it. `profile_export` and
+  `profile_import` use only `.json` files directly inside `~/.freehire/profiles` (or the
+  folder in `FREEHIRE_PROFILE_DIR`). They do not follow symbolic links, and an export
+  replaces an existing file only when asked to.
+- **Environment:** `FREEHIRE_TOKEN`, `FREEHIRE_API_URL` and `FREEHIRE_PROFILE_DIR`.
+
+The hosted connection runs nothing on your machine. Connected assistants are listed, and
+can be revoked, at [freehire.me/my/integrations/api-keys](https://freehire.me/my/integrations/api-keys).
 
 ## Develop
 
