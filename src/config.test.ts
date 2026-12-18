@@ -6,6 +6,8 @@ import path from "node:path";
 import {
   DEFAULT_API_URL,
   NotAuthenticatedError,
+  apiURLNotice,
+  checkAPIURL,
   loadCreds,
   resolveConfig,
 } from "./config.js";
@@ -61,5 +63,33 @@ describe("resolveConfig", () => {
   it("uses the creds file when the env is unset", () => {
     writeCreds({ token: "fhk_file", api_url: "https://file.example" });
     expect(resolveConfig({})).toEqual({ token: "fhk_file", apiURL: "https://file.example" });
+  });
+
+  it("refuses to send the key over plain http to another machine, from env or the creds file", () => {
+    expect(() => resolveConfig({ FREEHIRE_TOKEN: "fhk_env", FREEHIRE_API_URL: "http://env.example" })).toThrow(/use https/);
+    writeCreds({ token: "fhk_file", api_url: "http://file.example" });
+    expect(() => resolveConfig({})).toThrow(/use https/);
+  });
+});
+
+describe("checkAPIURL", () => {
+  it("accepts https anywhere and plain http only on this machine", () => {
+    for (const url of ["https://freehire.me", "https://jobs.example.org/", "http://localhost:8080", "http://127.0.0.1:3000", "http://[::1]:8080"]) {
+      expect(checkAPIURL(url)).toBe(url);
+    }
+  });
+
+  it("refuses plain http to a remote host, other schemes and an unparsable URL", () => {
+    expect(() => checkAPIURL("http://evil.example")).toThrow(/use https/);
+    expect(() => checkAPIURL("ftp://freehire.me")).toThrow(/use https/);
+    expect(() => checkAPIURL("freehire.me")).toThrow(/not a valid URL/);
+  });
+});
+
+describe("apiURLNotice", () => {
+  it("is silent for the default host and names any other", () => {
+    expect(apiURLNotice(DEFAULT_API_URL)).toBeNull();
+    expect(apiURLNotice("https://freehire.me/")).toBeNull();
+    expect(apiURLNotice("https://jobs.example.org")).toMatch(/jobs\.example\.org/);
   });
 });

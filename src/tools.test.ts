@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
 import { Client } from "./client.js";
+import { MAX_IMPORT_BYTES } from "./profileFiles.js";
 import { registerTools } from "./tools.js";
 
 // A recording mock of the freehire API, plus a linked MCP client/server pair so
@@ -49,9 +50,21 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  delete process.env.FREEHIRE_PROFILE_DIR;
   await mcp.close();
   await new Promise<void>((resolve) => api.close(() => resolve()));
 });
+
+/** useProfileDir points the profile folder at a fresh temporary directory for one test. */
+function useProfileDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "fh-"));
+  process.env.FREEHIRE_PROFILE_DIR = dir;
+  return dir;
+}
+
+function resultText(res: { content: unknown }): string {
+  return (res.content as { type: string; text: string }[])[0].text;
+}
 
 describe("registerTools", () => {
   it("registers the full CLI-mirrored tool set", async () => {
@@ -183,9 +196,9 @@ describe("registerTools", () => {
 
   it("profile_export asks for the named sections and can write the document to a file", async () => {
     apiBody = { data: { format: "freehire.profile", version: 1, experience: { employments: [{ achievements: [{}, {}] }], unplaced: [{}] } } };
-    const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
+    const path = join(useProfileDir(), "profile.json");
     writeFileSync(path, "x".repeat(10_000), { mode: 0o644 });
-    const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path } });
+    const res = await mcp.callTool({ name: "profile_export", arguments: { sections: ["experience"], path: "profile.json", overwrite: true } });
     expect(res.isError).toBeFalsy();
     if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(last.url).toBe("/api/v1/me/profile/export?sections=experience");
@@ -196,7 +209,7 @@ describe("registerTools", () => {
 
   it("profile_import reads a file, keeps only the named sections and returns the report", async () => {
     apiBody = { data: { imported: ["experience"], experience: { employments_created: 1, employments_matched: 0, achievements_created: 1, achievements_skipped: 0 } } };
-    const path = join(mkdtempSync(join(tmpdir(), "fh-")), "profile.json");
+    const path = join(useProfileDir(), "profile.json");
     writeFileSync(path, JSON.stringify({ format: "freehire.profile", version: 1, profile: { skills: ["go"] }, experience: { employments: [{ company: "Acme", achievements: [{ claim: "a" }] }] } }));
     const res = await mcp.callTool({ name: "profile_import", arguments: { path, sections: ["experience"] } });
     expect(res.isError).toBeFalsy();
@@ -212,6 +225,37 @@ describe("registerTools", () => {
   it("profile_import wants exactly one of document or path", async () => {
     const res = await mcp.callTool({ name: "profile_import", arguments: {} });
     expect(res.isError).toBe(true);
+  });
+
+  it("profile_export leaves an existing file alone unless told to overwrite it", async () => {
+    apiBody = { data: { format: "freehire.profile", version: 1, profile: { skills: ["go"] } } };
+    const path = join(useProfileDir(), "profile.json");
+    writeFileSync(path, "keep me");
+    const res = await mcp.callTool({ name: "profile_export", arguments: { path: "profile.json" } });
+    expect(res.isError).toBe(true);
+    expect(resultText(res)).toMatch(/already exists/);
+    expect(readFileSync(path, "utf8")).toBe("keep me");
+  });
+
+  it("profile_export and profile_import refuse a file outside the profile folder", async () => {
+    const dir = useProfileDir();
+    const outside = join(tmpdir(), "freehire-outside.json");
+    for (const path of [outside, "../escape.json", "sub/profile.json", "notes.txt"]) {
+      for (const name of ["profile_export", "profile_import"]) {
+        const res = await mcp.callTool({ name, arguments: { path } });
+        expect(res.isError).toBe(true);
+        expect(resultText(res)).toContain(dir);
+      }
+    }
+  });
+
+  it("profile_import refuses a file over the size limit", async () => {
+    const path = join(useProfileDir(), "big.json");
+    writeFileSync(path, "");
+    truncateSync(path, MAX_IMPORT_BYTES + 1);
+    const res = await mcp.callTool({ name: "profile_import", arguments: { path: "big.json" } });
+    expect(res.isError).toBe(true);
+    expect(resultText(res)).toMatch(/reads files up to/);
   });
 
   it("contribute posts url and surface to /jobs/resolve", async () => {

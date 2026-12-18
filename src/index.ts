@@ -8,7 +8,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { Client } from "./client.js";
-import { resolveConfig } from "./config.js";
+import { apiURLNotice, resolveConfig } from "./config.js";
 import { registerTools } from "./tools.js";
 import { VERSION } from "./version.js";
 
@@ -21,6 +21,9 @@ function makeClientResolver(): () => Client {
   return () => {
     if (cached) return cached;
     const { token, apiURL } = resolveConfig(process.env);
+    // stderr is the host's log; stdout carries the MCP protocol.
+    const notice = apiURLNotice(apiURL);
+    if (notice) console.error(notice);
     cached = new Client(apiURL, token);
     return cached;
   };
