@@ -41,7 +41,7 @@ Step-by-step setup for each client is at [freehire.me/mcp](https://freehire.me/m
 To run the server on your own machine with an API key instead, see
 [Local server (npm)](#local-server-npm).
 
-Browse the tools and the server's quality score on Glama before you connect:
+Glama lists the local server's tools and its quality score:
 
 [![strelov1/freehire-mcp MCP server](https://glama.ai/mcp/servers/strelov1/freehire-mcp/badges/score.svg)](https://glama.ai/mcp/servers/strelov1/freehire-mcp)
 
