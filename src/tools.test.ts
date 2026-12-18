@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdtempSync, readFileSync, statSync, truncateSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -256,6 +256,29 @@ describe("registerTools", () => {
     const res = await mcp.callTool({ name: "profile_import", arguments: { path: "big.json" } });
     expect(res.isError).toBe(true);
     expect(resultText(res)).toMatch(/reads files up to/);
+  });
+
+  it("profile_import and profile_export refuse a symbolic link in the profile folder", async (ctx) => {
+    apiBody = { data: { format: "freehire.profile", version: 1, profile: { skills: ["go"] } } };
+    const outside = join(mkdtempSync(join(tmpdir(), "fh-outside-")), "secret.json");
+    writeFileSync(outside, '{"keep": true}');
+    try {
+      symlinkSync(outside, join(useProfileDir(), "link.json"));
+    } catch (err) {
+      // Windows needs a privilege to create one.
+      if ((err as NodeJS.ErrnoException).code === "EPERM") ctx.skip();
+      throw err;
+    }
+    const calls = [
+      { name: "profile_import", arguments: { path: "link.json" } },
+      { name: "profile_export", arguments: { path: "link.json", overwrite: true } },
+    ];
+    for (const call of calls) {
+      const res = await mcp.callTool(call);
+      expect(res.isError).toBe(true);
+      expect(resultText(res)).toMatch(/is a symbolic link/);
+    }
+    expect(readFileSync(outside, "utf8")).toBe('{"keep": true}');
   });
 
   it("contribute posts url and surface to /jobs/resolve", async () => {
