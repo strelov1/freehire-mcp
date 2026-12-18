@@ -24,23 +24,33 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "modelcontextprotocol",
     "freehire",
     "jobs",
-    "ats"
+    "job-search",
+    "remote-jobs",
+    "careers",
+    "ats",
+    "greenhouse",
+    "lever",
+    "ashby",
+    "workday",
+    "claude"
   ],
   "license": "MIT",
+  "homepage": "https://freehire.me/mcp",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/strelov1/freehire-mcp.git"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.23.8"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
     "typescript": "^5.5.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }
