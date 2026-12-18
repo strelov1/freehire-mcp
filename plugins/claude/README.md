@@ -1,6 +1,6 @@
 # Freehire
 
-Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.
+Search millions of unique open jobs. Find your next role, compare salaries and track your job search with AI.
 
 Find technology roles by skills, salary, location and work mode. Compare employers
 and market figures, build a shortlist, and keep your application stages on the
