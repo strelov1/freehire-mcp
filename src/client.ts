@@ -2,6 +2,8 @@
 // (Authorization: Bearer) and returns the raw `data` field of each response, so
 // tools can serialize it verbatim for the agent. Mirrors the freehire CLI client.
 
+import { importBatches, mergeReport, type ImportReport, type ProfileSection } from "./profileTransfer.js";
+
 /** ApiError is a non-2xx API response, carrying the HTTP status so callers can
  * branch on it (e.g. 401 → prompt to authenticate). */
 export class ApiError extends Error {
@@ -96,6 +98,37 @@ export class Client {
    * and contact-free CV. */
   async profile(): Promise<unknown> {
     return (await this.do("GET", "/api/v1/me/profile")).data;
+  }
+
+  /** exportProfile returns the caller's profile document (GET /me/profile/export): the
+   * format header plus the requested sections (profile, about, experience; none means all
+   * three). The document is exactly what importProfile takes back. */
+  async exportProfile(sections?: ProfileSection[]): Promise<unknown> {
+    const q = sections && sections.length > 0 ? `?${new URLSearchParams({ sections: sections.join(",") })}` : "";
+    return (await this.do("GET", `/api/v1/me/profile/export${q}`)).data;
+  }
+
+  /** importProfile loads a profile document, whole or the named sections of it
+   * (POST /me/profile/import). A bank past the server's per-call limits goes in several
+   * calls and the reports are summed. It stops at a call that fails or whose experience
+   * failed: what landed stays, and since the experience import only adds, running it again
+   * resumes where it stopped. */
+  async importProfile(doc: unknown, sections?: ProfileSection[]): Promise<ImportReport> {
+    const batches = importBatches(doc, sections);
+    const total: ImportReport = { imported: [], calls: 0 };
+    for (const [i, batch] of batches.entries()) {
+      let report: Partial<ImportReport>;
+      try {
+        report = ((await this.do("POST", "/api/v1/me/profile/import", batch)).data ?? {}) as Partial<ImportReport>;
+      } catch (err) {
+        if (i === 0) throw err;
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(`call ${i + 1} of ${batches.length}: ${msg} (the earlier calls landed; importing again is safe)`);
+      }
+      mergeReport(total, report);
+      if (report.failed?.experience) break;
+    }
+    return total;
   }
 
   /** search runs a keyword job search with optional facet filters

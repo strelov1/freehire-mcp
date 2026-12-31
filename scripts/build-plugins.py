@@ -59,9 +59,11 @@ def main():
     claude_manifest["version"] = package["version"]
     # The directory accepts only plugin.json and images in .claude-plugin/, so the bundle inlines its server.
     claude_manifest["mcpServers"] = json.loads((ROOT / ".claude-plugin/mcp.json").read_text())["mcpServers"]
+    # The directory looks for the listing icon at .claude-plugin/icon.png.
+    claude_manifest["icon"] = "./.claude-plugin/icon.png"
     bundle_entries = {
         ".claude-plugin/plugin.json": (json.dumps(claude_manifest, indent=2) + "\n").encode(),
-        "assets/icon.png": (ROOT / "assets/icon.png").read_bytes(),
+        ".claude-plugin/icon.png": (ROOT / "assets/icon.png").read_bytes(),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "README.md": (ROOT / "docs/claude-plugin-readme.md").read_text().replace(
             "{{DESCRIPTION}}", claude_manifest["description"]

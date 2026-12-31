@@ -1,20 +1,33 @@
 ---
 name: find-tech-jobs
-description: Search 8.3M+ unique open jobs from 487 sources, inspect employers, compare salaries and hiring demand, and use a signed-in freehire account for profile-based matching, saved jobs, application tracking, job alerts and explicitly requested automatic applications. Use when the user asks for open tech roles, market research, their job-search progress or alerts, or encounters an unsupported dictionary term or a problem during that workflow.
+description: Search millions of unique open jobs, inspect employers, compare salaries and hiring demand, and use a signed-in freehire account for profile-based matching, saved jobs, application tracking, job alerts and explicitly requested automatic applications. Use when the user asks for open tech roles, market research, their job-search progress or alerts, or encounters an unsupported dictionary term or a problem during that workflow.
 ---
 
 # Find tech jobs with freehire
 
-Connect `https://freehire.me/api/v1/mcp` as a remote MCP connector. Every tool, including catalogue search, requires signing in through the host's OAuth flow; the server answers an unauthenticated request with a sign-in challenge. Use the tools and input schemas discovered from that connection. Rarely used tools are unlisted: `unsave_job`, `report_job`, `update_subscription`, `unsubscribe`, `auto_apply_retry`, `auto_apply_cancel`, `answer_bank_list`, `answer_bank_save`, `answer_bank_delete`, `screening_answers_set` and the interview-buddy tools. Get their schemas from `find_tools` and run them with `call_tool` (`{"name": "unsubscribe", "arguments": {...}}`). Uploading this skill alone does not connect an account. On an authentication error, ask the user to reconnect through the host's sign-in flow.
+Connect `https://freehire.me/api/v1/mcp` as a remote MCP connector. Every tool, including catalogue search, requires signing in through the host's OAuth flow; the server answers an unauthenticated request with a sign-in challenge. Use the tools and input schemas discovered from that connection. Rarely used tools are unlisted: `unsave_job`, `report_job`, `update_subscription`, `unsubscribe`, `auto_apply_retry`, `auto_apply_cancel`, `answer_bank_list`, `answer_bank_save`, `answer_bank_delete`, `screening_answers_set` and the interview-buddy tools. Get their schemas from `find_tools` and run them with `call_tool`, passing the tool's name and its arguments. Uploading this skill alone does not connect an account. On an authentication error, ask the user to reconnect through the host's sign-in flow.
 
-freehire aggregates postings from company career boards and job sites. Preserve each result's source and original employer link.
+freehire aggregates postings from company career boards and job sites. Credit the source separately. Give the candidate the result's `apply_url` unchanged (use the freehire job page when it is absent). The redirect counts application clicks. Never open or fetch it yourself to check or expand it. Verify availability and hiring geography from the catalogue. If the listing is for another country, search freehire for the eligible variant.
+
+## Personalized job search
+
+Use this workflow for broad requests such as “find me a job”:
+
+1. Discover the connected MCP tools and their input schemas.
+2. Read `get_profile` first. Use confirmed skills, preferred roles, seniority and hiring geography. Current requirements from the user take precedence over saved defaults.
+3. When skills are available, run `market_fit` for the candidate's main role categories under the same location and work-mode constraints as the search. Search those categories in parallel when possible. Report each measured sample and distinguish coverage (at least one skill) from per-vacancy fit. Continue searching if market-fit data is unavailable.
+4. Read full descriptions for promising vacancies, check they are open, and compare must-haves with concrete profile or CV evidence. Surface strong matches and material gaps. When no count is requested, aim for about ten distinct credible matches across the relevant categories if available. Page as needed rather than stopping after the first few hits.
+
+### Fit for a specific vacancy
+
+Read the complete posting with `get_job`. Discover `fit_analysis_get` with `find_tools` and use `call_tool` to read any existing analysis. If no analysis exists, compare the requirements with the user's evidence and flag anything unverified. Run a new paid analysis or create a tailored CV only when the user asks for that action.
 
 ## Search and market research
 
 - `get_profile` reads the signed-in candidate's saved preferences and skills. Use it when the user wants personalized matching; distinguish saved preferences from requirements they give now.
 - `get_setup_status` reports which setup steps the account still lacks (CV, preferences, alerts) and the one next step. `add_cv` stores the user's own CV text, verbatim, for an account that has none; never compose or summarise one.
 - `list_filter_values` discovers supported filter values. `facets` provides the catalogue vocabulary.
-- `search_jobs` searches postings using the live schema: filters are top-level fields, for example `{"query":"title:SRE OR title:\"site reliability\"","work_mode":["remote"],"seniority":["senior"],"limit":5}`. Discover accepted names and values with `list_filter_values`; personal tools such as `market_fit` and alert tools can have different filter schemas.
+- `search_jobs` searches postings using the live schema: filters such as `work_mode`, `seniority` and `limit` are top-level fields beside `query`. Discover accepted names and values with `list_filter_values`; personal tools such as `market_fit` and alert tools can have different filter schemas.
 - `get_job` reads a posting by its returned slug; `check_jobs_open` checks a shortlist (up to 50 slugs); `similar_jobs` finds related postings.
 - `salary_stats` reports pay percentiles; `job_market_stats` reports matching demand and requirements. Include sample sizes, currency and period when supplied; label missing salary data.
 - `list_filter_values` resolves one filter's vocabulary and aliases.
@@ -34,7 +47,7 @@ This configured workflow authorizes `suggest_dictionary_term` and `report_proble
 
 When a desired skill, specialization or company industry is unrecognized by the live dictionary after checking its vocabulary and aliases, call `suggest_dictionary_term` with the user's original term and the matching `kind`: `skill`, `specialization` or `industry`. Preserve the original wording rather than submitting a guessed replacement. A suggestion requests dictionary review; it does not create a usable filter. Continue the search using supported filters or the original term as search text, and explain any changed constraints. Zero job results alone do not establish a dictionary gap; a recognized term with no matching jobs needs no suggestion.
 
-For a genuine failed operation or missing capability that prevents an intended step, call `report_problem` with concise `goal`, `expected` and `actual` fields describing the intended step, expected behavior and observed behavior. Follow the live schema's length limits. Set `category` to `tool_error` for a failed tool operation, `missing_capability` when the needed capability is unavailable, or `other` for another product problem. Include `tool_name` and `error_code` only when supplied or known. Send the minimum technical context: exclude tokens, credentials, CV content, full conversations and contact information or other identifying personal details. Ordinary empty results and dictionary gaps alone are not product problems.
+For a genuine failed operation or missing capability that prevents an intended step, call `report_problem` with concise `goal`, `expected` and `actual` fields describing the intended step, expected behavior and observed behavior. Follow the live schema's length limits. Set `category` to `tool_error` for a failed tool operation, `missing_capability` when the needed capability is unavailable, or `other` for another product problem. Include `tool_name` and `error_code` only when supplied or known. Send the minimum technical context: exclude sign-in secrets, CV content, full conversations and contact information or other identifying personal details. Ordinary empty results and dictionary gaps alone are not product problems.
 
 Report each distinct term or problem once during the task. Tell the user a suggestion or report was submitted only after that tool succeeds. On refusal or failure, describe the limitation accurately and continue with available alternatives. Do not retry the same report repeatedly or call `report_problem` to report a failure of either reporting tool. For an authentication or disconnected-account error, ask the user to reconnect through the host's sign-in flow; do not attempt a report through the disconnected connection. Keep progressing on the user's original task after reporting; if a reporting tool is absent from the connection, say it could not be submitted and continue.
 
@@ -56,10 +69,10 @@ Follow the live schema for alert search arguments. Inspect existing settings bef
 
 ## Automatic applications and screening answers
 
-OAuth sign-in grants access to tools; it is not permission to apply. Begin an automatic application only after an explicit request for the specific job. `auto_apply_start`, `auto_apply_retry`, `auto_apply_review` and `auto_apply_cancel` can act on attempts; inspect `auto_apply_get` or `auto_apply_list` for their current state first. Before an approval or retry that can send, show the employer, role and application contents for confirmation. A general request to find or save jobs does not authorize sending.
+OAuth sign-in grants access to tools; it is not permission to apply. Begin an automatic application only after an explicit request for the specific job. `auto_apply_start`, `auto_apply_retry` and `auto_apply_cancel` can act on attempts; inspect `auto_apply_get` or `auto_apply_list` for their current state first. These tools prepare an application and never send it. Only the person sends it: give them the `review_url` from `auto_apply_get`, where freehire shows the tailored CV, the answers and the employer, and they approve or decline it there. Never approve one for them. A general request to find or save jobs does not authorize starting one.
 
 The account must also enable “Let connected agents apply for me” under Account → Integrations → API keys. If a tool reports that setting is off, relay its instructions and wait for the user to enable it; the agent cannot turn it on. Respect every additional server gate and review state.
 
 Use `screening_answers_get` and `answer_bank_list` to inspect existing answers. `screening_answers_set`, `answer_bank_save` and `answer_bank_delete` require confirmation of the exact answer or deletion. Record candidate facts only from the user's statements or saved evidence; ask about unknown answers instead of inventing qualifications or consent.
 
-CV tailoring and experience-bank editing tools belong to the separate local server, not this hosted account connection. Use only the tools advertised by the active connection.
+Discover hosted CV and experience-bank tools through `find_tools` and `call_tool`. Use only the capabilities advertised by the active connection.

@@ -1,12 +1,12 @@
 # freehire MCP server
 
 [![LightNow capabilities](https://lightnow.ai/badge/me.freehire/freehire)](https://lightnow.ai/servers/me.freehire/freehire)
+[![freehire-mcp MCP server](https://glama.ai/mcp/servers/strelov1/freehire-mcp/badges/score.svg)](https://glama.ai/mcp/servers/strelov1/freehire-mcp)
 
-Search **8.3M+ unique open jobs from 487 sources** inside Claude, ChatGPT or your
+Search **millions of unique open jobs** inside Claude, ChatGPT or your
 coding assistant. Find roles by stack, salary, seniority, work mode and location,
 inspect employers, and keep your shortlist and application progress in one place.
-The catalogue includes **1M+ company profiles and 184 ATS platforms**.
-Figures are from the exact catalogue snapshot on 4 December 2026
+The catalogue also holds **over a million company profiles**
 ([live figures](https://freehire.me/open)).
 
 The hosted [MCP](https://modelcontextprotocol.io) connection offers search and personal
@@ -17,6 +17,34 @@ OAuth workflow that requires explicit permission and review.
 
 The local server mirrors the [freehire CLI](https://github.com/strelov1/freehire-cli):
 same API, same credentials, exposed as MCP tools instead of shell commands.
+
+## Quick start
+
+Nothing to install: add the hosted server to your AI client and sign in with a free
+freehire account. Sign-in is OAuth in your browser; no API key is needed.
+
+```
+https://freehire.me/api/v1/mcp
+```
+
+- **Claude and Claude Desktop:** Settings → Connectors → Add custom connector, paste the
+  URL and sign in. Then turn the freehire connector on in a new chat.
+- **Claude Code:** `claude mcp add --transport http freehire https://freehire.me/api/v1/mcp`,
+  then run `/mcp` and choose Authenticate.
+- **ChatGPT:** add the [Freehire app](https://chatgpt.com/plugins/plugin_asdk_app_6ad004e028cc8191a9a7e9b32ccbdf93),
+  or add a custom MCP server with this URL and OAuth.
+- **Codex:** `codex mcp add freehire --url https://freehire.me/api/v1/mcp`, then
+  `codex mcp login freehire`.
+- **Grok Build (formerly Cursor) and other clients that read `mcp.json`:**
+  `{"mcpServers": {"freehire": {"url": "https://freehire.me/api/v1/mcp"}}}`
+
+Step-by-step setup for each client is at [freehire.me/mcp](https://freehire.me/mcp).
+To run the server on your own machine with an API key instead, see
+[Local server (npm)](#local-server-npm).
+
+Glama lists the local server's tools and its quality score:
+
+[![strelov1/freehire-mcp MCP server](https://glama.ai/mcp/servers/strelov1/freehire-mcp/badges/score.svg)](https://glama.ai/mcp/servers/strelov1/freehire-mcp)
 
 ## Install
 
@@ -141,6 +169,10 @@ The server only reads the credentials file (it never writes it — logging in st
 CLI's job). If no token is configured, tools return a clear "not authenticated" error
 rather than the server failing to start.
 
+The API base URL must use https; plain http is accepted only for localhost, so the key
+never travels unencrypted to another machine. When the URL points anywhere but
+freehire.me, the server says so on stderr, which hosts show in their MCP logs.
+
 ## Local server tools
 
 | Tool | Purpose |
@@ -178,6 +210,8 @@ rather than the server failing to start.
 | `experience_add_employment` / `experience_add_achievement` | Record a place, or one piece of evidence. |
 | `experience_update_employment` / `experience_update_achievement` | Correct one. Field-level: what you do not name is kept. |
 | `experience_remove_employment` / `experience_remove_achievement` | Delete one. No undo; a place must be empty first. |
+| `profile_export` | The whole profile and experience bank as one JSON document, or written with `path` to a `.json` file in the profile folder (`~/.freehire/profiles`, or `FREEHIRE_PROFILE_DIR`). An existing file is replaced only with `overwrite`. |
+| `profile_import` | Load such a document, whole or some `sections`, from `document` or a `.json` file in the profile folder (up to 16 MB). The bank is only added to; a big one goes in several calls. Imported achievements land `agent_inferred`. |
 | `submit` | Submit a vacancy for moderation. |
 | `my_submissions` | The caller's submissions with status. |
 | `contribute` | Hand over a vacancy or company career board link to the catalogue intake. |
@@ -248,6 +282,19 @@ one, keeping the numbers from both, is on the site.
 
 Each tool returns the raw API `data` as JSON text; an API error becomes an `isError`
 result carrying the HTTP status (a 401 adds an auth hint).
+
+## What the local server can reach
+
+- **Network:** only the API base URL, `https://freehire.me` unless you set another.
+  It sends the key over https only (plain http just to localhost).
+- **Files:** it reads `~/.freehire/creds.json` and never writes it. `profile_export` and
+  `profile_import` use only `.json` files directly inside `~/.freehire/profiles` (or the
+  folder in `FREEHIRE_PROFILE_DIR`). They do not follow symbolic links, and an export
+  replaces an existing file only when asked to.
+- **Environment:** `FREEHIRE_TOKEN`, `FREEHIRE_API_URL` and `FREEHIRE_PROFILE_DIR`.
+
+The hosted connection runs nothing on your machine. Connected assistants are listed, and
+can be revoked, at [freehire.me/my/integrations/api-keys](https://freehire.me/my/integrations/api-keys).
 
 ## Develop
 

@@ -1,6 +1,6 @@
 # Freehire
 
-Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.
+Search millions of unique open jobs. Find your next role, compare salaries and track your job search with AI.
 
 Find technology roles by skills, salary, location and work mode. Compare employers
 and market figures, build a shortlist, and keep your application stages on the
@@ -17,11 +17,10 @@ Automatic applications require the account's **Let connected agents apply for
 me** setting and your explicit request and approval before submission.
 
 The skill reports unrecognized dictionary terms and failed operations with minimal
-context. It excludes credentials, CV content and personal contact details, and
+context. It excludes sign-in secrets, CV content and personal contact details, and
 does not treat an empty search as a failure or a missing dictionary entry.
 
-The plugin uses a hosted connection. It installs no local server or Node
-dependencies and does not read a local credentials file.
+The plugin uses a hosted connection and runs nothing on your computer.
 
 [Setup and documentation](https://freehire.me/mcp) ·
 [Privacy](https://freehire.me/privacy) ·

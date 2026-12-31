@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "freehire",
-  "version": "1.1.1",
-  "description": "Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.",
+  "version": "2.0.0",
+  "description": "Search millions of unique open jobs. Find your next role, compare salaries and track your job search with AI.",
   "author": {
     "name": "ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA",
     "url": "https://freehire.me"
@@ -22,8 +22,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Freehire",
-        "shortDescription": "Search 8.3M+ jobs with AI",
-        "longDescription": "Find your next tech role across 8.3M+ unique open jobs from 487 sources, with a catalogue of 1M+ company profiles and coverage of 184 ATS platforms. Search by stack, location, seniority, work mode and salary, inspect employers and compare hiring demand. Explore real postings and follow links to the original employer listing. Start searching without a freehire account. Connect with OAuth to save your shortlist, track applications and manage alerts in the same board you use on freehire.me. Explicitly requested automatic applications require a supported employer form, your account permissions and review before submission. Includes a job-search skill. Catalogue figures verified on 4 December 2026; live figures are at freehire.me/open.",
+        "shortDescription": "Search tech jobs with AI",
+        "longDescription": "Find your next tech role across millions of unique open jobs, with a catalogue of over a million company profiles. Search by stack, location, seniority, work mode and salary, inspect employers and compare hiring demand. Explore real postings and follow links to the original employer listing. Sign in with a free freehire account (OAuth) to search, save your shortlist, track applications and manage alerts in the same board you use on freehire.me. Explicitly requested automatic applications require a supported employer form, your account permissions and review before submission. Includes a job-search skill. Live catalogue figures are at freehire.me/open.",
         "developerName": "ILYA STRELOV TECNOLOGIA DA INFORMACAO LTDA",
         "category": "Productivity",
         "capabilities": [],
@@ -44,9 +44,15 @@
           "positive": [
             {
               "description": "Discover open roles and inspect employers using live catalogue data.",
-              "prompt": "Find up to three remote Go backend jobs in Germany. Show the company, original application link and whether each posting is still open. Inspect the first employer and show a similar role if available.",
+              "prompt": "Find up to three remote Go backend jobs in Germany. Show the company, freehire application link and whether each posting is still open. Inspect the first employer and show a similar role if available.",
               "tools_triggered": "list_filter_values, search_jobs, check_jobs_open, get_job, get_company, similar_jobs",
-              "expected_behavior": "Use supported filter values and live postings, preserve employer/source links, omit closed jobs, and state when no matches or similar roles are available. Do not change account data."
+              "expected_behavior": "Use supported filter values and live postings, keep the source and pass through apply_url without visiting it, omit closed jobs, and state when no matches or similar roles are available. Do not change account data."
+            },
+            {
+              "description": "Find jobs from the saved profile without opening application redirects.",
+              "prompt": "Find me a job. Use my saved profile and show me how my skills fit the roles you find.",
+              "tools_triggered": "get_profile, market_fit, search_jobs, get_job, check_jobs_open",
+              "expected_behavior": "Read the profile first, measure market fit for relevant role categories when skills are available, and compare full posting requirements with profile evidence. Return a varied shortlist of open jobs with unchanged freehire apply_url values. Do not follow redirects, create CV copies, or start paid analysis."
             },
             {
               "description": "Research pay and hiring demand with a supplied skill set.",

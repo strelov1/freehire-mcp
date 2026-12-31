@@ -3,7 +3,6 @@
     "apply_job",
     "auto_apply_get",
     "auto_apply_list",
-    "auto_apply_review",
     "auto_apply_start",
     "call_tool",
     "check_jobs_open",

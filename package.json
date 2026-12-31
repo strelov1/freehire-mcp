@@ -1,8 +1,8 @@
 {
   "name": "freehire-mcp",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "mcpName": "me.freehire/freehire",
-  "description": "Search 8.3M+ unique open jobs from 487 sources. Find your next role, compare salaries and track your job search with AI.",
+  "description": "Search millions of unique open jobs. Find your next role, compare salaries and track your job search with AI.",
   "type": "module",
   "bin": {
     "freehire-mcp": "dist/index.js"
@@ -24,23 +24,33 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "modelcontextprotocol",
     "freehire",
     "jobs",
-    "ats"
+    "job-search",
+    "remote-jobs",
+    "careers",
+    "ats",
+    "greenhouse",
+    "lever",
+    "ashby",
+    "workday",
+    "claude"
   ],
   "license": "MIT",
+  "homepage": "https://freehire.me/mcp",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/strelov1/freehire-mcp.git"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.23.8"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
     "typescript": "^5.5.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }
